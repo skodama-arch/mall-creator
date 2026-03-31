@@ -248,52 +248,30 @@ body {
 
 @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
 
-/* === Ad Slots === */
-.ad-slot {
-  margin: 16px;
-  background: #f5ebe4;
-  border: 2px dashed #e0d0c4;
-  border-radius: 14px;
-  min-height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-/* プレースホルダー表示（AdSense審査前のみ表示） */
-.ad-placeholder {
-  text-align: center;
-  color: #c0a898;
-  font-size: 12px;
-  padding: 16px;
-}
-.ad-placeholder span { display: block; font-size: 20px; margin-bottom: 4px; }
-/* AdSenseコード挿入後はプレースホルダー非表示 */
-.ad-slot ins.adsbygoogle ~ .ad-placeholder { display: none; }
-/* 画面遷移時の広告 */
-.ad-interstitial {
-  margin: 0 16px 8px;
-}
-.ad-banner-bottom {
-  margin: 8px 16px 16px;
-}
 </style>
 
-<!-- ============================================
-  Google AdSense
-  審査通過後、下の data-ad-client を自分のIDに差し替えてください
-  例: ca-pub-XXXXXXXXXXXXXXXX
-============================================= -->
-<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
 </head>
 <body>
 
-<div class="header">
+<div class="header" id="mainHeader">
   <h1>モールクリエイター</h1>
   <p>最強のショッピングモールを組み立てよう!</p>
 </div>
 
-<div class="progress-bar">
+<!-- Welcome Screen -->
+<div class="section active" id="step0">
+  <div style="text-align:center; padding: 40px 20px 20px;">
+    <div style="font-size:60px; margin-bottom:16px;">🏬</div>
+    <div style="font-size:22px; font-weight:800; color:#3d2c22; margin-bottom:8px;">ようこそ!</div>
+    <div style="font-size:14px; color:#a08878; margin-bottom:32px;">まずはあなたの名前を教えてね</div>
+    <input class="search-input" id="userName" placeholder="ニックネームを入力..." style="text-align:center; padding:14px; font-size:18px; font-weight:700; max-width:300px; margin:0 auto; display:block;">
+    <div style="margin-top:24px;">
+      <button class="btn btn-primary" id="startBtn" onclick="startBuilding()" disabled style="max-width:300px; width:100%; padding:16px; font-size:16px;">はじめる</button>
+    </div>
+  </div>
+</div>
+
+<div class="progress-bar" id="progressBar" style="display:none;">
   <div class="progress-step active" id="prog1"><div class="progress-dot">1</div><span>フードコート</span></div>
   <span class="progress-arrow">▸</span>
   <div class="progress-step" id="prog2"><div class="progress-dot">2</div><span>路面店</span></div>
@@ -302,7 +280,7 @@ body {
 </div>
 
 <!-- Step 1 -->
-<div class="section active" id="step1">
+<div class="section" id="step1">
   <div class="section-title">フードコートの店舗を選ぼう</div>
   <div class="section-sub">チェーン飲食店の名前を入力して5つ追加</div>
   <div class="search-wrap">
@@ -313,19 +291,6 @@ body {
   <div class="counter-bar"><div class="counter" id="counter1">0 / 5</div></div>
   <div class="selected-list" id="selected1"></div>
 
-  <!-- 広告: Step1下部バナー -->
-  <div class="ad-slot ad-banner-bottom" id="adStep1">
-    <!-- AdSense審査通過後ここに広告ユニットを貼る
-    <ins class="adsbygoogle"
-      style="display:block"
-      data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-      data-ad-slot="XXXXXXXXXX"
-      data-ad-format="auto"
-      data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-    -->
-    <div class="ad-placeholder"><span>📢</span>広告スペース</div>
-  </div>
 </div>
 
 <!-- Step 2 -->
@@ -340,26 +305,13 @@ body {
   <div class="counter-bar"><div class="counter" id="counter2">0 / 5</div></div>
   <div class="selected-list" id="selected2"></div>
 
-  <!-- 広告: Step2下部バナー -->
-  <div class="ad-slot ad-banner-bottom" id="adStep2">
-    <!-- AdSense審査通過後ここに広告ユニットを貼る
-    <ins class="adsbygoogle"
-      style="display:block"
-      data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-      data-ad-slot="XXXXXXXXXX"
-      data-ad-format="auto"
-      data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-    -->
-    <div class="ad-placeholder"><span>📢</span>広告スペース</div>
-  </div>
 </div>
 
 <!-- Step 3 -->
 <div class="section" id="step3">
-  <div class="section-title" style="text-align:center;">あなたの最強モール完成!</div>
+  <div class="section-title" style="text-align:center;" id="completionTitle">あなたの最強モール完成!</div>
   <div class="mall-container">
-    <input class="mall-name-input" id="mallName" placeholder="モール名を入力..." value="マイモール">
+    <input class="mall-name-input" id="mallName" placeholder="モール名を入力...">
     <div class="mall-visual" id="mallVisual"></div>
   </div>
   <div class="share-area">
@@ -386,22 +338,9 @@ body {
     <button class="btn-reset" onclick="resetAll()">🔄 最初からやり直す</button>
   </div>
 
-  <!-- 広告: 完成画面下部バナー -->
-  <div class="ad-slot ad-banner-bottom" id="adResult">
-    <!-- AdSense審査通過後ここに広告ユニットを貼る
-    <ins class="adsbygoogle"
-      style="display:block"
-      data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-      data-ad-slot="XXXXXXXXXX"
-      data-ad-format="auto"
-      data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-    -->
-    <div class="ad-placeholder"><span>📢</span>広告スペース</div>
-  </div>
 </div>
 
-<div class="btn-area" id="navBtns">
+<div class="btn-area" id="navBtns" style="display:none">
   <button class="btn btn-secondary" id="prevBtn" onclick="prevStep()" style="display:none">戻る</button>
   <button class="btn btn-primary" id="nextBtn" onclick="nextStep()" disabled>次へ進む (0/5)</button>
 </div>
@@ -511,9 +450,30 @@ function getLogoUrl(domain) {
 }
 
 // === State ===
-let currentStep = 1;
+let currentStep = 0;
+let playerName = '';
 let selectedFC = []; // { name, domain, genre }
 let selectedST = [];
+
+// Name input logic
+const userNameInput = document.getElementById('userName');
+const startBtn = document.getElementById('startBtn');
+userNameInput.addEventListener('input', () => {
+  const v = userNameInput.value.trim();
+  startBtn.disabled = v.length === 0;
+});
+userNameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && userNameInput.value.trim()) startBuilding();
+});
+
+function startBuilding() {
+  playerName = userNameInput.value.trim();
+  if (!playerName) return;
+  document.getElementById('step0').style.display = 'none';
+  document.getElementById('progressBar').style.display = 'flex';
+  document.getElementById('navBtns').style.display = 'flex';
+  goToStep(1);
+}
 
 function getSelected() { return currentStep === 1 ? selectedFC : selectedST; }
 function getSearchId() { return currentStep === 1 ? 'search1' : 'search2'; }
@@ -658,7 +618,9 @@ function nextStep() {
 function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
 
 function goToStep(step) {
-  document.getElementById(`step${currentStep}`).classList.remove('active');
+  if (currentStep >= 1 && currentStep <= 3) {
+    document.getElementById(`step${currentStep}`).classList.remove('active');
+  }
   currentStep = step;
   document.getElementById(`step${currentStep}`).classList.add('active');
   for (let i = 1; i <= 3; i++) {
@@ -681,7 +643,11 @@ function goToStep(step) {
 // === Mall ===
 function buildMall() {
   const mall = document.getElementById('mallVisual');
-  const name = document.getElementById('mallName').value || 'マイモール';
+  const mallNameInput = document.getElementById('mallName');
+  const defaultName = playerName ? `${playerName}さんのマイモール` : 'マイモール';
+  if (!mallNameInput.value) mallNameInput.value = defaultName;
+  const name = mallNameInput.value || defaultName;
+  document.getElementById('completionTitle').textContent = `${playerName}さんの最強モール完成! 🎉`;
 
   function storeHtml(s) {
     return `<div class="floor-store">
@@ -709,8 +675,10 @@ function buildMall() {
 
 // Generate share text
 function getShareText() {
-  const name = document.getElementById('mallName').value || 'マイモール';
-  let text = `🏬 ${name}\n\n🍽️ フードコート\n`;
+  const name = document.getElementById('mallName').value || `${playerName}さんのマイモール`;
+  let text = `🏬 ${name}\n`;
+  if (playerName) text += `by ${playerName}\n`;
+  text += `\n🍽️ フードコート\n`;
   selectedFC.forEach(s => text += `  ・${s.name}\n`);
   text += `\n🛍️ 路面店\n`;
   selectedST.forEach(s => text += `  ・${s.name}\n`);
@@ -806,10 +774,16 @@ async function saveImage() {
 
 function resetAll() {
   selectedFC = []; selectedST = [];
-  document.getElementById('navBtns').style.display = 'flex';
+  document.getElementById('step3').classList.remove('active');
+  document.getElementById('progressBar').style.display = 'none';
+  document.getElementById('navBtns').style.display = 'none';
+  document.getElementById('step0').style.display = 'block';
+  document.getElementById('step0').classList.add('active');
   document.getElementById('search1').style.display = 'block';
   document.getElementById('search2').style.display = 'block';
-  goToStep(1);
+  document.getElementById('mallName').value = '';
+  currentStep = 0;
+  window.scrollTo(0, 0);
 }
 
 function showToast(msg) {
