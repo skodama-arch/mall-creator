@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>モールクリエイター</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Rounded Mplus 1c', sans-serif;
+  background: #fef6f0;
+  color: #3d2c22;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 24px 16px 18px;
+  background: linear-gradient(135deg, #ff9a56, #ff6b8a);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.header h1 {
+  font-size: 24px; color: #fff; letter-spacing: 3px;
+  text-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.header p { font-size: 12px; color: rgba(255,255,255,.85); margin-top: 6px; }
+
+/* Progress */
+.progress-bar {
+  display: flex; justify-content: center; gap: 8px; padding: 14px;
+  background: #fff; position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+.progress-step { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #bbb; transition: .3s; }
+.progress-step.active { color: #ff6b8a; font-weight: bold; }
+.progress-step.done { color: #4ecdc4; }
+.progress-dot {
+  width: 28px; height: 28px; border-radius: 50%; background: #f0e8e3;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; transition: .3s;
+  color: #bbb;
+}
+.progress-step.active .progress-dot { background: #ff6b8a; color: #fff; box-shadow: 0 3px 10px rgba(255,107,138,.35); }
+.progress-step.done .progress-dot { background: #4ecdc4; color: #fff; }
+.progress-arrow { color: #ddd; }
+
+/* Section */
+.section { padding: 20px 16px; display: none; }
+.section.active { display: block; animation: fadeIn .35s ease; }
+.section-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; color: #3d2c22; }
+.section-sub { font-size: 13px; color: #a08878; margin-bottom: 16px; }
+
+/* Search Input */
+.search-wrap { position: relative; margin-bottom: 14px; }
+.search-input {
+  width: 100%; padding: 14px 14px 14px 44px;
+  background: #fff; border: 2px solid #f0e4dc; border-radius: 16px;
+  color: #3d2c22; font-size: 16px; outline: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,.04);
+}
+.search-input:focus { border-color: #ff6b8a; box-shadow: 0 2px 16px rgba(255,107,138,.15); }
+.search-input::placeholder { color: #c8b8ad; }
+.search-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-size: 18px; color: #c8b8ad; pointer-events: none;
+}
+
+/* Suggestions */
+.suggestions {
+  background: #fff; border: 1px solid #f0e4dc; border-radius: 14px;
+  max-height: 220px; overflow-y: auto; margin-bottom: 12px;
+  display: none; box-shadow: 0 4px 20px rgba(0,0,0,.08);
+}
+.suggestions.open { display: block; }
+.suggestion-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; cursor: pointer; transition: background .15s;
+  border-bottom: 1px solid #f8f0ec;
+}
+.suggestion-item:last-child { border-bottom: none; }
+.suggestion-item:active { background: #fff5f0; }
+.sug-logo {
+  width: 38px; height: 38px; border-radius: 10px; background: #fff;
+  object-fit: contain; flex-shrink: 0; border: 1px solid #f0e4dc;
+}
+.sug-logo-placeholder {
+  width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg,#ff9a56,#ff6b8a);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0; color: #fff; font-weight: bold;
+}
+.sug-info { flex: 1; min-width: 0; }
+.sug-name { font-size: 14px; font-weight: 600; color: #3d2c22; }
+.sug-genre { font-size: 11px; color: #a08878; }
+.add-custom {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; color: #ff6b8a; cursor: pointer; font-size: 14px; font-weight: 600;
+}
+.add-custom:active { background: #fff5f0; }
+
+/* Selected Stores */
+.counter-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.counter { font-size: 15px; color: #ff6b8a; font-weight: 700; }
+.selected-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.selected-card {
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; border: 2px solid #f0e4dc; border-radius: 16px;
+  padding: 10px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.04);
+  animation: slideIn .25s ease;
+}
+@keyframes slideIn { from { opacity:0; transform:translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+.sel-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: linear-gradient(135deg,#ff9a56,#ff6b8a);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: bold; flex-shrink: 0; color: #fff;
+}
+.sel-logo {
+  width: 42px; height: 42px; border-radius: 12px; background: #fff;
+  object-fit: contain; flex-shrink: 0; border: 1px solid #f0e4dc;
+}
+.sel-logo-placeholder {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(135deg,#ff9a56,#ff6b8a);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0; color: #fff; font-weight: bold;
+}
+.sel-info { flex: 1; min-width: 0; }
+.sel-name { font-size: 14px; font-weight: 700; color: #3d2c22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-genre { font-size: 11px; color: #a08878; }
+.sel-remove {
+  width: 30px; height: 30px; border-radius: 50%; border: none;
+  background: #fef0ea; color: #ff6b8a; font-size: 18px;
+  cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+}
+
+/* Buttons */
+.btn-area { padding: 16px; display: flex; gap: 10px; }
+.btn {
+  flex: 1; padding: 14px; border: none; border-radius: 14px;
+  font-size: 15px; font-weight: bold; cursor: pointer; transition: .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary {
+  background: linear-gradient(135deg,#ff9a56,#ff6b8a); color: #fff;
+  box-shadow: 0 4px 16px rgba(255,107,138,.3);
+}
+.btn-primary:disabled { background: #e0d5cd; color: #b8a89e; box-shadow: none; }
+.btn-secondary { background: #fff; color: #a08878; border: 2px solid #f0e4dc; }
+
+/* Mall View */
+.mall-container { padding: 16px; }
+.mall-name-input {
+  width: 100%; padding: 14px; background: #fff; border: 2px solid #f0e4dc;
+  border-radius: 14px; color: #3d2c22; font-size: 16px; text-align: center;
+  margin-bottom: 20px; outline: none; font-weight: 700;
+}
+.mall-name-input:focus { border-color: #ff6b8a; }
+.mall-name-input::placeholder { color: #c8b8ad; }
+.mall-visual {
+  background: linear-gradient(180deg, #fff8f4, #fff0e8);
+  border-radius: 24px; overflow: hidden;
+  border: 3px solid #f0e4dc;
+  box-shadow: 0 6px 24px rgba(0,0,0,.08);
+}
+.mall-roof {
+  background: linear-gradient(135deg, #ff9a56, #ff6b8a);
+  padding: 18px; text-align: center; font-size: 20px; font-weight: 800;
+  letter-spacing: 2px; color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,.15);
+  position: relative;
+}
+.mall-roof::after {
+  content: ''; position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent;
+  border-top: 12px solid #ff6b8a;
+}
+.mall-floor { padding: 20px 16px 16px; }
+.floor-label {
+  font-size: 14px; color: #ff6b8a; font-weight: 800; margin-bottom: 12px;
+  padding-left: 4px; display: flex; align-items: center; gap: 8px;
+}
+.floor-label::before {
+  content: ''; width: 4px; height: 16px;
+  background: linear-gradient(180deg,#ff9a56,#ff6b8a); border-radius: 2px;
+}
+.floor-stores { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.floor-store {
+  background: #fff; border-radius: 14px; padding: 12px 8px;
+  text-align: center; flex: 1; min-width: calc(33% - 8px);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border: 1px solid #f0e4dc;
+  box-shadow: 0 2px 6px rgba(0,0,0,.04);
+}
+.floor-store-logo {
+  width: 46px; height: 46px; border-radius: 12px; background: #fff; object-fit: contain;
+  border: 1px solid #f0e4dc;
+}
+.floor-store-logo-placeholder {
+  width: 46px; height: 46px; border-radius: 12px;
+  background: linear-gradient(135deg,#ff9a56,#ff6b8a);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: #fff; font-weight: bold;
+}
+.floor-store .store-name { font-size: 10px; line-height: 1.3; color: #3d2c22; font-weight: 600; }
+.mall-divider {
+  height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #f0e4dc, transparent);
+  margin: 8px 0 16px;
+}
+
+/* Share */
+.share-area { text-align: center; padding: 20px 16px; }
+.share-area p { font-size: 13px; color: #a08878; margin-bottom: 14px; }
+.share-buttons { display: flex; flex-direction: column; gap: 10px; max-width: 300px; margin: 0 auto; }
+.btn-share {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 14px 20px; border: none; border-radius: 14px;
+  color: #fff; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%;
+  transition: transform .15s;
+}
+.btn-share:active { transform: scale(.97); }
+.btn-share-x { background: #000; }
+.btn-share-x svg { width: 18px; height: 18px; fill: #fff; }
+.btn-share-ig { background: linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045); }
+.btn-share-copy { background: linear-gradient(135deg,#4ecdc4,#2eb8a8); }
+.btn-share-save { background: #fff; color: #a08878; border: 2px solid #f0e4dc; }
+.btn-reset {
+  display: inline-block; margin-top: 20px; padding: 10px 24px;
+  background: #fff; border: 2px solid #f0e4dc; border-radius: 12px; color: #a08878; font-size: 13px; cursor: pointer;
+}
+.share-preview-wrap { display: none; margin: 16px auto 0; max-width: 320px; }
+.share-preview-wrap img { width: 100%; border-radius: 14px; border: 2px solid #f0e4dc; }
+.share-preview-label { font-size: 11px; color: #a08878; margin-top: 6px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+  background: linear-gradient(135deg,#ff9a56,#ff6b8a); color: #fff;
+  padding: 12px 24px; border-radius: 14px;
+  font-size: 14px; font-weight: bold; transition: transform .3s; z-index: 999;
+  box-shadow: 0 4px 16px rgba(255,107,138,.35);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+@keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+/* === Ad Slots === */
+.ad-slot {
+  margin: 16px;
+  background: #f5ebe4;
+  border: 2px dashed #e0d0c4;
+  border-radius: 14px;
+  min-height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* プレースホルダー表示（AdSense審査前のみ表示） */
+.ad-placeholder {
+  text-align: center;
+  color: #c0a898;
+  font-size: 12px;
+  padding: 16px;
+}
+.ad-placeholder span { display: block; font-size: 20px; margin-bottom: 4px; }
+/* AdSenseコード挿入後はプレースホルダー非表示 */
+.ad-slot ins.adsbygoogle ~ .ad-placeholder { display: none; }
+/* 画面遷移時の広告 */
+.ad-interstitial {
+  margin: 0 16px 8px;
+}
+.ad-banner-bottom {
+  margin: 8px 16px 16px;
+}
+</style>
+
+<!-- ============================================
+  Google AdSense
+  審査通過後、下の data-ad-client を自分のIDに差し替えてください
+  例: ca-pub-XXXXXXXXXXXXXXXX
+============================================= -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+</head>
+<body>
+
+<div class="header">
+  <h1>モールクリエイター</h1>
+  <p>最強のショッピングモールを組み立てよう!</p>
+</div>
+
+<div class="progress-bar">
+  <div class="progress-step active" id="prog1"><div class="progress-dot">1</div><span>フードコート</span></div>
+  <span class="progress-arrow">▸</span>
+  <div class="progress-step" id="prog2"><div class="progress-dot">2</div><span>路面店</span></div>
+  <span class="progress-arrow">▸</span>
+  <div class="progress-step" id="prog3"><div class="progress-dot">3</div><span>完成!</span></div>
+</div>
+
+<!-- Step 1 -->
+<div class="section active" id="step1">
+  <div class="section-title">フードコートの店舗を選ぼう</div>
+  <div class="section-sub">チェーン飲食店の名前を入力して5つ追加</div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" id="search1" placeholder="店名を入力... (例: マクドナルド)" autocomplete="off">
+  </div>
+  <div class="suggestions" id="sug1"></div>
+  <div class="counter-bar"><div class="counter" id="counter1">0 / 5</div></div>
+  <div class="selected-list" id="selected1"></div>
+
+  <!-- 広告: Step1下部バナー -->
+  <div class="ad-slot ad-banner-bottom" id="adStep1">
+    <!-- AdSense審査通過後ここに広告ユニットを貼る
+    <ins class="adsbygoogle"
+      style="display:block"
+      data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+      data-ad-slot="XXXXXXXXXX"
+      data-ad-format="auto"
+      data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    -->
+    <div class="ad-placeholder"><span>📢</span>広告スペース</div>
+  </div>
+</div>
+
+<!-- Step 2 -->
+<div class="section" id="step2">
+  <div class="section-title">路面店を選ぼう</div>
+  <div class="section-sub">チェーン店の名前を入力して5つ追加</div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" id="search2" placeholder="店名を入力... (例: ユニクロ)" autocomplete="off">
+  </div>
+  <div class="suggestions" id="sug2"></div>
+  <div class="counter-bar"><div class="counter" id="counter2">0 / 5</div></div>
+  <div class="selected-list" id="selected2"></div>
+
+  <!-- 広告: Step2下部バナー -->
+  <div class="ad-slot ad-banner-bottom" id="adStep2">
+    <!-- AdSense審査通過後ここに広告ユニットを貼る
+    <ins class="adsbygoogle"
+      style="display:block"
+      data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+      data-ad-slot="XXXXXXXXXX"
+      data-ad-format="auto"
+      data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    -->
+    <div class="ad-placeholder"><span>📢</span>広告スペース</div>
+  </div>
+</div>
+
+<!-- Step 3 -->
+<div class="section" id="step3">
+  <div class="section-title" style="text-align:center;">あなたの最強モール完成!</div>
+  <div class="mall-container">
+    <input class="mall-name-input" id="mallName" placeholder="モール名を入力..." value="マイモール">
+    <div class="mall-visual" id="mallVisual"></div>
+  </div>
+  <div class="share-area">
+    <p>友達にシェアして自慢しよう!</p>
+    <div class="share-buttons">
+      <button class="btn-share btn-share-x" onclick="shareToX()">
+        <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        Xでシェア
+      </button>
+      <button class="btn-share btn-share-ig" onclick="shareToIG()">
+        📸 Instagramストーリー用に保存
+      </button>
+      <button class="btn-share btn-share-copy" onclick="shareCopy()">
+        📋 テキストをコピー
+      </button>
+      <button class="btn-share btn-share-save" onclick="saveImage()">
+        💾 画像を保存
+      </button>
+    </div>
+    <div class="share-preview-wrap" id="sharePreview">
+      <img id="sharePreviewImg">
+      <div class="share-preview-label">長押しで保存できます</div>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">🔄 最初からやり直す</button>
+  </div>
+
+  <!-- 広告: 完成画面下部バナー -->
+  <div class="ad-slot ad-banner-bottom" id="adResult">
+    <!-- AdSense審査通過後ここに広告ユニットを貼る
+    <ins class="adsbygoogle"
+      style="display:block"
+      data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+      data-ad-slot="XXXXXXXXXX"
+      data-ad-format="auto"
+      data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    -->
+    <div class="ad-placeholder"><span>📢</span>広告スペース</div>
+  </div>
+</div>
+
+<div class="btn-area" id="navBtns">
+  <button class="btn btn-secondary" id="prevBtn" onclick="prevStep()" style="display:none">戻る</button>
+  <button class="btn btn-primary" id="nextBtn" onclick="nextStep()" disabled>次へ進む (0/5)</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// === Logo domain database ===
+const STORE_DB = [
+  // フードコート系
+  { name: 'マクドナルド',       domain: 'mcdonalds.co.jp',       genre: 'ハンバーガー', cat: 'food' },
+  { name: 'ケンタッキー',       domain: 'kfc.co.jp',             genre: 'フライドチキン', cat: 'food' },
+  { name: 'モスバーガー',       domain: 'mos.jp',                genre: 'ハンバーガー', cat: 'food' },
+  { name: 'バーガーキング',     domain: 'burgerking.co.jp',      genre: 'ハンバーガー', cat: 'food' },
+  { name: 'フレッシュネスバーガー', domain: 'freshnessburger.co.jp', genre: 'ハンバーガー', cat: 'food' },
+  { name: 'ロッテリア',         domain: 'lotteria.jp',           genre: 'ハンバーガー', cat: 'food' },
+  { name: 'ウェンディーズ',     domain: 'wendys.co.jp',          genre: 'ハンバーガー', cat: 'food' },
+  { name: '吉野家',             domain: 'yoshinoya.com',         genre: '牛丼', cat: 'food' },
+  { name: '松屋',               domain: 'matsuyafoods.co.jp',    genre: '牛丼・定食', cat: 'food' },
+  { name: 'すき家',             domain: 'sukiya.jp',             genre: '牛丼', cat: 'food' },
+  { name: 'なか卯',             domain: 'nakau.co.jp',           genre: '丼・うどん', cat: 'food' },
+  { name: '丸亀製麺',           domain: 'marugame-seimen.com',   genre: 'うどん', cat: 'food' },
+  { name: 'はなまるうどん',     domain: 'hanamaruudon.com',      genre: 'うどん', cat: 'food' },
+  { name: 'リンガーハット',     domain: 'ringerhut.jp',          genre: 'ちゃんぽん', cat: 'food' },
+  { name: '幸楽苑',             domain: 'kourakuen.co.jp',       genre: 'ラーメン', cat: 'food' },
+  { name: '一蘭',               domain: 'ichiran.com',           genre: 'ラーメン', cat: 'food' },
+  { name: '天下一品',           domain: 'tenkaippin.co.jp',      genre: 'ラーメン', cat: 'food' },
+  { name: '一風堂',             domain: 'ippudo.com',            genre: 'ラーメン', cat: 'food' },
+  { name: 'ペッパーランチ',     domain: 'pepperlunch.com',       genre: 'ステーキ', cat: 'food' },
+  { name: 'いきなりステーキ',   domain: 'ikinaristeak.com',      genre: 'ステーキ', cat: 'food' },
+  { name: 'CoCo壱番屋',        domain: 'ichibanya.co.jp',       genre: 'カレー', cat: 'food' },
+  { name: 'サブウェイ',         domain: 'subway.co.jp',          genre: 'サンドイッチ', cat: 'food' },
+  { name: '銀だこ',             domain: 'gindaco.com',           genre: 'たこ焼き', cat: 'food' },
+  { name: 'ミスタードーナツ',   domain: 'misterdonut.jp',        genre: 'ドーナツ', cat: 'food' },
+  { name: '天丼てんや',         domain: 'tenya.co.jp',           genre: '天丼', cat: 'food' },
+  { name: 'かつや',             domain: 'arclandservice.co.jp',  genre: 'とんかつ', cat: 'food' },
+  { name: '大戸屋',             domain: 'ootoya.com',            genre: '定食', cat: 'food' },
+  { name: 'やよい軒',           domain: 'yayoiken.com',          genre: '定食', cat: 'food' },
+  { name: 'サイゼリヤ',         domain: 'saizeriya.co.jp',       genre: 'イタリアン', cat: 'food' },
+  { name: 'ガスト',             domain: 'skylark.co.jp',         genre: 'ファミレス', cat: 'food' },
+  { name: 'デニーズ',           domain: 'dennys.jp',             genre: 'ファミレス', cat: 'food' },
+  { name: 'ジョナサン',         domain: 'skylark.co.jp',         genre: 'ファミレス', cat: 'food' },
+  { name: 'バーミヤン',         domain: 'skylark.co.jp',         genre: '中華', cat: 'food' },
+  { name: '餃子の王将',         domain: 'ohsho.co.jp',           genre: '中華', cat: 'food' },
+  { name: '日高屋',             domain: 'hiday.co.jp',           genre: '中華', cat: 'food' },
+  { name: 'スシロー',           domain: 'akindo-sushiro.co.jp',  genre: '回転寿司', cat: 'food' },
+  { name: 'くら寿司',           domain: 'kurasushi.co.jp',       genre: '回転寿司', cat: 'food' },
+  { name: 'はま寿司',           domain: 'hamazushi.com',         genre: '回転寿司', cat: 'food' },
+  { name: 'かっぱ寿司',         domain: 'kappasushi.jp',         genre: '回転寿司', cat: 'food' },
+  { name: 'タリーズコーヒー',   domain: 'tullys.co.jp',          genre: 'カフェ', cat: 'food' },
+  { name: 'コメダ珈琲店',       domain: 'komeda.co.jp',          genre: '喫茶', cat: 'food' },
+  { name: 'ドトールコーヒー',   domain: 'doutor.co.jp',          genre: 'カフェ', cat: 'food' },
+  { name: 'サンマルクカフェ',   domain: 'saint-marc-hd.com',     genre: 'カフェ', cat: 'food' },
+  { name: 'プロント',           domain: 'pronto.co.jp',          genre: 'カフェ', cat: 'food' },
+  { name: 'サーティワン',       domain: '31ice.co.jp',           genre: 'アイス', cat: 'food' },
+  { name: 'ゴンチャ',           domain: 'gongcha.co.jp',         genre: 'タピオカ', cat: 'food' },
+
+  // 路面店系
+  { name: 'ユニクロ',           domain: 'uniqlo.com',            genre: 'ファッション', cat: 'shop' },
+  { name: '無印良品',           domain: 'muji.com',              genre: '生活雑貨', cat: 'shop' },
+  { name: 'GU',                 domain: 'gu-global.com',         genre: 'ファッション', cat: 'shop' },
+  { name: 'ZARA',               domain: 'zara.com',              genre: 'ファッション', cat: 'shop' },
+  { name: 'H&M',                domain: 'hm.com',                genre: 'ファッション', cat: 'shop' },
+  { name: 'GAP',                domain: 'gap.co.jp',             genre: 'ファッション', cat: 'shop' },
+  { name: 'しまむら',           domain: 'shimamura.gr.jp',       genre: 'ファッション', cat: 'shop' },
+  { name: 'ABCマート',          domain: 'abc-mart.net',          genre: 'シューズ', cat: 'shop' },
+  { name: 'TOHOシネマズ',       domain: 'tohotheater.jp',        genre: '映画館', cat: 'shop' },
+  { name: 'イオンシネマ',       domain: 'aeoncinema.com',        genre: '映画館', cat: 'shop' },
+  { name: '109シネマズ',        domain: '109cinemas.net',        genre: '映画館', cat: 'shop' },
+  { name: 'ラウンドワン',       domain: 'round1.co.jp',          genre: 'アミューズメント', cat: 'shop' },
+  { name: 'ナムコ',             domain: 'bandainamcoam.co.jp',   genre: 'ゲームセンター', cat: 'shop' },
+  { name: 'ニトリ',             domain: 'nitori-net.jp',         genre: '家具', cat: 'shop' },
+  { name: 'IKEA',               domain: 'ikea.com',              genre: '家具', cat: 'shop' },
+  { name: 'ダイソー',           domain: 'daiso-sangyo.co.jp',    genre: '100均', cat: 'shop' },
+  { name: 'セリア',             domain: 'seria-group.com',       genre: '100均', cat: 'shop' },
+  { name: 'キャンドゥ',         domain: 'cando-web.co.jp',       genre: '100均', cat: 'shop' },
+  { name: 'ロフト',             domain: 'loft.co.jp',            genre: 'バラエティ雑貨', cat: 'shop' },
+  { name: '東急ハンズ',         domain: 'hands.net',             genre: 'DIY・雑貨', cat: 'shop' },
+  { name: 'タワーレコード',     domain: 'tower.jp',              genre: 'CD・レコード', cat: 'shop' },
+  { name: 'ヴィレッジヴァンガード', domain: 'village-v.co.jp',   genre: 'サブカル雑貨', cat: 'shop' },
+  { name: 'Apple Store',        domain: 'apple.com',             genre: 'テック', cat: 'shop' },
+  { name: 'ビックカメラ',       domain: 'biccamera.com',         genre: '家電', cat: 'shop' },
+  { name: 'ヨドバシカメラ',     domain: 'yodobashi.com',         genre: '家電', cat: 'shop' },
+  { name: 'ヤマダ電機',         domain: 'yamada-denki.jp',       genre: '家電', cat: 'shop' },
+  { name: 'スターバックス',     domain: 'starbucks.co.jp',       genre: 'カフェ', cat: 'shop' },
+  { name: 'カルディ',           domain: 'kaldi.co.jp',           genre: '輸入食品', cat: 'shop' },
+  { name: '成城石井',           domain: 'seijoishii.co.jp',      genre: 'スーパー', cat: 'shop' },
+  { name: '紀伊國屋書店',       domain: 'kinokuniya.co.jp',      genre: '書店', cat: 'shop' },
+  { name: '蔦屋書店',           domain: 'store-tsutaya.tsite.jp', genre: '書店', cat: 'shop' },
+  { name: 'トイザらス',         domain: 'toysrus.co.jp',         genre: 'おもちゃ', cat: 'shop' },
+  { name: 'ペットのコジマ',     domain: 'pets-kojima.com',       genre: 'ペット', cat: 'shop' },
+  { name: 'ゴディバ',           domain: 'godiva.co.jp',          genre: 'チョコレート', cat: 'shop' },
+  { name: 'シャトレーゼ',       domain: 'chateraise.co.jp',      genre: 'スイーツ', cat: 'shop' },
+  { name: '不二家',             domain: 'fujiya-peko.co.jp',     genre: 'ケーキ', cat: 'shop' },
+  { name: 'ドン・キホーテ',     domain: 'donki.com',             genre: 'ディスカウント', cat: 'shop' },
+  { name: 'フランフラン',       domain: 'francfranc.com',        genre: 'インテリア雑貨', cat: 'shop' },
+  { name: 'スリーコインズ',     domain: '3coins.jp',             genre: '300均', cat: 'shop' },
+  { name: 'アカチャンホンポ',   domain: 'akachan.jp',            genre: 'ベビー・キッズ', cat: 'shop' },
+  { name: 'ジーユー',           domain: 'gu-global.com',         genre: 'ファッション', cat: 'shop' },
+  { name: 'Right-on',           domain: 'right-on.co.jp',        genre: 'カジュアル', cat: 'shop' },
+  { name: 'GLOBAL WORK',        domain: 'dot-st.com',            genre: 'ファッション', cat: 'shop' },
+  { name: 'niko and...',        domain: 'dot-st.com',            genre: 'ライフスタイル', cat: 'shop' },
+];
+
+function getLogoUrl(domain) {
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+}
+
+// === State ===
+let currentStep = 1;
+let selectedFC = []; // { name, domain, genre }
+let selectedST = [];
+
+function getSelected() { return currentStep === 1 ? selectedFC : selectedST; }
+function getSearchId() { return currentStep === 1 ? 'search1' : 'search2'; }
+function getSugId() { return currentStep === 1 ? 'sug1' : 'sug2'; }
+function getListId() { return currentStep === 1 ? 'selected1' : 'selected2'; }
+function getCounterId() { return currentStep === 1 ? 'counter1' : 'counter2'; }
+
+// === Search & Suggestions ===
+function setupSearch(inputId, sugId, step) {
+  const input = document.getElementById(inputId);
+  const sugBox = document.getElementById(sugId);
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { sugBox.classList.remove('open'); return; }
+
+    const sel = step === 1 ? selectedFC : selectedST;
+    const selNames = new Set(sel.map(s => s.name));
+    const matches = STORE_DB.filter(s =>
+      !selNames.has(s.name) &&
+      (s.name.toLowerCase().includes(q) || s.genre.toLowerCase().includes(q) || s.domain.includes(q))
+    ).slice(0, 6);
+
+    let html = '';
+    matches.forEach(s => {
+      html += `<div class="suggestion-item" onclick="addStore('${escAttr(s.name)}','${escAttr(s.domain)}','${escAttr(s.genre)}',${step})">
+        <img class="sug-logo" src="${getLogoUrl(s.domain)}" onerror="this.outerHTML='<div class=sug-logo-placeholder>${s.name[0]}</div>'">
+        <div class="sug-info"><div class="sug-name">${hl(s.name,q)}</div><div class="sug-genre">${s.genre}</div></div>
+      </div>`;
+    });
+
+    // Custom add option
+    const exactMatch = STORE_DB.some(s => s.name.toLowerCase() === q);
+    if (!exactMatch && q.length >= 1) {
+      html += `<div class="add-custom" onclick="addCustomStore('${escAttr(input.value.trim())}',${step})">
+        ＋「${escHtml(input.value.trim())}」を追加
+      </div>`;
+    }
+
+    sugBox.innerHTML = html;
+    sugBox.classList.toggle('open', html.length > 0);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const q = input.value.trim();
+      if (!q) return;
+      const match = STORE_DB.find(s => s.name.toLowerCase() === q.toLowerCase());
+      if (match) addStore(match.name, match.domain, match.genre, step);
+      else addCustomStore(q, step);
+    }
+  });
+
+  // Close on outside tap
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest(`#${inputId}`) && !e.target.closest(`#${sugId}`)) {
+      sugBox.classList.remove('open');
+    }
+  });
+}
+
+function addStore(name, domain, genre, step) {
+  const sel = step === 1 ? selectedFC : selectedST;
+  if (sel.length >= 5) return;
+  if (sel.some(s => s.name === name)) return;
+  sel.push({ name, domain, genre });
+  clearSearch(step);
+  renderSelected(step);
+  updateNav();
+}
+
+function addCustomStore(name, step) {
+  const sel = step === 1 ? selectedFC : selectedST;
+  if (sel.length >= 5) return;
+  if (sel.some(s => s.name === name)) return;
+  // Try to guess domain
+  const found = STORE_DB.find(s => s.name === name);
+  sel.push({ name, domain: found ? found.domain : '', genre: found ? found.genre : '' });
+  clearSearch(step);
+  renderSelected(step);
+  updateNav();
+}
+
+function removeStore(idx, step) {
+  const sel = step === 1 ? selectedFC : selectedST;
+  sel.splice(idx, 1);
+  renderSelected(step);
+  updateNav();
+}
+
+function clearSearch(step) {
+  const inputId = step === 1 ? 'search1' : 'search2';
+  const sugId = step === 1 ? 'sug1' : 'sug2';
+  document.getElementById(inputId).value = '';
+  document.getElementById(sugId).classList.remove('open');
+  document.getElementById(sugId).innerHTML = '';
+}
+
+function renderSelected(step) {
+  const sel = step === 1 ? selectedFC : selectedST;
+  const listId = step === 1 ? 'selected1' : 'selected2';
+  const counterId = step === 1 ? 'counter1' : 'counter2';
+  const list = document.getElementById(listId);
+  const inputId = step === 1 ? 'search1' : 'search2';
+
+  document.getElementById(counterId).textContent = `${sel.length} / 5`;
+
+  if (sel.length >= 5) {
+    document.getElementById(inputId).style.display = 'none';
+  } else {
+    document.getElementById(inputId).style.display = 'block';
+  }
+
+  list.innerHTML = sel.map((s, i) => `
+    <div class="selected-card">
+      <div class="sel-num">${i + 1}</div>
+      ${s.domain
+        ? `<img class="sel-logo" src="${getLogoUrl(s.domain)}" onerror="this.outerHTML='<div class=sel-logo-placeholder>${s.name[0]}</div>'">`
+        : `<div class="sel-logo-placeholder">${s.name[0]}</div>`
+      }
+      <div class="sel-info">
+        <div class="sel-name">${escHtml(s.name)}</div>
+        ${s.genre ? `<div class="sel-genre">${escHtml(s.genre)}</div>` : ''}
+      </div>
+      <button class="sel-remove" onclick="removeStore(${i},${step})">×</button>
+    </div>
+  `).join('');
+}
+
+// === Navigation ===
+function updateNav() {
+  const count = currentStep === 1 ? selectedFC.length : selectedST.length;
+  const btn = document.getElementById('nextBtn');
+  btn.disabled = count < 5;
+  btn.textContent = currentStep === 2 && count === 5 ? 'モールを完成させる!' : `次へ進む (${count}/5)`;
+}
+
+function nextStep() {
+  if (currentStep === 1 && selectedFC.length === 5) goToStep(2);
+  else if (currentStep === 2 && selectedST.length === 5) goToStep(3);
+}
+function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
+
+function goToStep(step) {
+  document.getElementById(`step${currentStep}`).classList.remove('active');
+  currentStep = step;
+  document.getElementById(`step${currentStep}`).classList.add('active');
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`prog${i}`);
+    el.classList.remove('active','done');
+    if (i < step) el.classList.add('done');
+    if (i === step) el.classList.add('active');
+  }
+  const nav = document.getElementById('navBtns');
+  if (step === 3) { nav.style.display = 'none'; buildMall(); }
+  else {
+    nav.style.display = 'flex';
+    document.getElementById('prevBtn').style.display = step > 1 ? 'block' : 'none';
+    renderSelected(step);
+  }
+  updateNav();
+  window.scrollTo(0, 0);
+}
+
+// === Mall ===
+function buildMall() {
+  const mall = document.getElementById('mallVisual');
+  const name = document.getElementById('mallName').value || 'マイモール';
+
+  function storeHtml(s) {
+    return `<div class="floor-store">
+      ${s.domain
+        ? `<img class="floor-store-logo" src="${getLogoUrl(s.domain)}" onerror="this.outerHTML='<div class=floor-store-logo-placeholder>${s.name[0]}</div>'">`
+        : `<div class="floor-store-logo-placeholder">${s.name[0]}</div>`}
+      <div class="store-name">${escHtml(s.name)}</div>
+    </div>`;
+  }
+
+  mall.innerHTML = `
+    <div class="mall-roof" id="roofLabel">🏬 ${escHtml(name)}</div>
+    <div class="mall-floor">
+      <div class="floor-label">🍽️ フードコート</div>
+      <div class="floor-stores">${selectedFC.map(storeHtml).join('')}</div>
+      <div class="mall-divider"></div>
+      <div class="floor-label">🛍️ 路面店ゾーン</div>
+      <div class="floor-stores">${selectedST.map(storeHtml).join('')}</div>
+    </div>`;
+
+  document.getElementById('mallName').oninput = () => {
+    document.getElementById('roofLabel').textContent = '🏬 ' + (document.getElementById('mallName').value || 'マイモール');
+  };
+}
+
+// Generate share text
+function getShareText() {
+  const name = document.getElementById('mallName').value || 'マイモール';
+  let text = `🏬 ${name}\n\n🍽️ フードコート\n`;
+  selectedFC.forEach(s => text += `  ・${s.name}\n`);
+  text += `\n🛍️ 路面店\n`;
+  selectedST.forEach(s => text += `  ・${s.name}\n`);
+  text += `\n#モールクリエイター`;
+  return text;
+}
+
+// Generate mall image via html2canvas
+async function generateImage() {
+  const el = document.getElementById('mallVisual');
+  const canvas = await html2canvas(el, {
+    backgroundColor: '#0f0f1a',
+    scale: 2,
+    useCORS: true,
+    logging: false,
+  });
+  return canvas;
+}
+
+// X (Twitter) share
+async function shareToX() {
+  const text = getShareText();
+  const url = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank');
+}
+
+// Instagram Story: generate image and let user save/share
+async function shareToIG() {
+  showToast('画像を生成中...');
+  try {
+    const canvas = await generateImage();
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+
+    // Try Web Share API (works on mobile)
+    if (navigator.share && navigator.canShare) {
+      const file = new File([blob], 'my-mall.png', { type: 'image/png' });
+      const shareData = { files: [file], title: '最強モールビルダー', text: '#モールクリエイター' };
+      if (navigator.canShare(shareData)) {
+        await navigator.share(shareData);
+        showToast('シェアしました!');
+        return;
+      }
+    }
+
+    // Fallback: show image for long-press save
+    const url = URL.createObjectURL(blob);
+    const preview = document.getElementById('sharePreview');
+    const img = document.getElementById('sharePreviewImg');
+    img.src = url;
+    preview.style.display = 'block';
+    showToast('画像を長押しして保存 → Instagramストーリーへ!');
+  } catch (e) {
+    showToast('画像生成に失敗しました');
+  }
+}
+
+// Copy text
+function shareCopy() {
+  const text = getShareText();
+  navigator.clipboard.writeText(text)
+    .then(() => showToast('テキストをコピーしました!'))
+    .catch(() => showToast('コピーに失敗しました'));
+}
+
+// Save image
+async function saveImage() {
+  showToast('画像を生成中...');
+  try {
+    const canvas = await generateImage();
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+
+    // Try Web Share API first (mobile)
+    if (navigator.share && navigator.canShare) {
+      const file = new File([blob], 'my-mall.png', { type: 'image/png' });
+      const shareData = { files: [file] };
+      if (navigator.canShare(shareData)) {
+        await navigator.share(shareData);
+        return;
+      }
+    }
+
+    // Fallback: download
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'my-mall.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('画像を保存しました!');
+  } catch (e) {
+    showToast('保存に失敗しました');
+  }
+}
+
+function resetAll() {
+  selectedFC = []; selectedST = [];
+  document.getElementById('navBtns').style.display = 'flex';
+  document.getElementById('search1').style.display = 'block';
+  document.getElementById('search2').style.display = 'block';
+  goToStep(1);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// === Helpers ===
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s) { return s.replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+function hl(text, q) {
+  const i = text.toLowerCase().indexOf(q);
+  if (i < 0) return escHtml(text);
+  return escHtml(text.slice(0,i)) + '<span style="color:#f5a623">' + escHtml(text.slice(i,i+q.length)) + '</span>' + escHtml(text.slice(i+q.length));
+}
+
+// === Init ===
+setupSearch('search1', 'sug1', 1);
+setupSearch('search2', 'sug2', 2);
+</script>
+</body>
+</html>
